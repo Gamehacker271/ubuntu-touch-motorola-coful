@@ -24,6 +24,9 @@ if [ -z "$MOD_DIR" ]; then
     exit 0
 fi
 
+# BT/GPS/Wi-Fi drivers (bt_drv_connac1x, gps_drv, wmt_chrdev_wifi, wlan_drv_gen4m)
+# MUST load only after Android's wmt_loader sets vendor.connsys.driver.ready=yes
+# so gConEmiPhyBaseFinal is populated before wlan_drv_gen4m initializes.
 MODULES="
 utags.ko
 mmi_info.ko
@@ -38,10 +41,6 @@ goodix_mtk_gtx8_mmi.ko
 goodix_mtk_gtx8_gesture_mmi.ko
 wmt_drv.ko
 connfem.ko
-bt_drv_connac1x.ko
-gps_drv.ko
-wmt_chrdev_wifi.ko
-wlan_drv_gen4m.ko
 "
 
 for mod in $MODULES; do

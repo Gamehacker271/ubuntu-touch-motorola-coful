@@ -20,22 +20,50 @@ while [ "$i" -lt 150 ]; do
     i=$((i + 1))
 done
 
-# Wait up to 30s for MTK connsys driver and /dev/wmtWifi
+# Wait up to 30s for wmt_loader to initialize CONSYS EMI (gConEmiPhyBaseFinal)
 i=0
 while [ "$i" -lt 150 ]; do
     connsys_ready="$(getprop vendor.connsys.driver.ready 2>/dev/null)"
-    if [ "$connsys_ready" = "yes" ] && [ -e /dev/wmtWifi ]; then
+    if [ "$connsys_ready" = "yes" ]; then
         break
     fi
     sleep 0.2
     i=$((i + 1))
 done
 
-# Enable Wi-Fi STA mode; retry until wlan0 exists (handles post-calibration WMT SW reset)
+# Load BT/GPS/Wi-Fi vendor modules only after wmt_loader finishes (idempotent fallback)
+MOD_DIR=""
+for candidate in /vendor/lib/modules /android/vendor/lib/modules; do
+    if [ -d "$candidate" ]; then
+        MOD_DIR="$candidate"
+        break
+    fi
+done
+
+if [ -n "$MOD_DIR" ]; then
+    for mod in bt_drv_connac1x.ko gps_drv.ko wmt_chrdev_wifi.ko wlan_drv_gen4m.ko; do
+        mod_path="${MOD_DIR}/${mod}"
+        [ -f "$mod_path" ] || continue
+        mod_name="${mod%.ko}"
+        if grep -q "^${mod_name} " /proc/modules 2>/dev/null; then
+            continue
+        fi
+        insmod "$mod_path" 2>/dev/null || insmod -f "$mod_path" 2>/dev/null || true
+    done
+fi
+
+# Wait up to 10s for /dev/wmtWifi
+i=0
+while [ ! -e /dev/wmtWifi ] && [ "$i" -lt 50 ]; do
+    sleep 0.2
+    i=$((i + 1))
+done
+
+# Enable Wi-Fi STA mode; retry until wlan0 exists
 if [ -e /dev/wmtWifi ]; then
     i=0
-    while [ ! -d /sys/class/net/wlan0 ] && [ "$i" -lt 20 ]; do
-        if [ $((i % 2)) -eq 0 ]; then
+    while [ ! -d /sys/class/net/wlan0 ] && [ "$i" -lt 15 ]; do
+        if [ "$i" -eq 0 ] || [ $((i % 2)) -eq 0 ]; then
             echo S > /dev/wmtWifi 2>/dev/null || true
         else
             echo 1 > /dev/wmtWifi 2>/dev/null || true
