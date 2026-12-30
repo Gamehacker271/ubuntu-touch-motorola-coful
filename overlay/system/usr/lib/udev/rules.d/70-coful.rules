@@ -19,7 +19,7 @@ SUBSYSTEM=="drm", KERNEL=="card[0-9]*", MODE="0660", GROUP="video"
 SUBSYSTEM=="drm", KERNEL=="renderD[0-9]*", MODE="0660", GROUP="render"
 
 # Input / Touch
-SUBSYSTEM=="input", KERNEL=="event[0-9]*", MODE="0660", GROUP="input"
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", MODE="0666", GROUP="input"
 KERNEL=="touch", MODE="0660", GROUP="system"
 
 # Connectivity (WMT / Wi-Fi / BT / GPS / FM)
@@ -28,11 +28,12 @@ KERNEL=="wmtdetect", MODE="0660", GROUP="system"
 KERNEL=="fw_log_wmt", MODE="0660", GROUP="system"
 KERNEL=="stpbt", MODE="0660", GROUP="bluetooth"
 KERNEL=="fw_log_bt", MODE="0660", GROUP="bluetooth"
+KERNEL=="vhci", MODE="0666"
 KERNEL=="stpgps", MODE="0660", GROUP="gps"
 KERNEL=="gps", MODE="0660", GROUP="system"
 KERNEL=="fw_log_gps", MODE="0660", GROUP="gps"
-KERNEL=="wmtWifi", MODE="0660", GROUP="wifi"
-KERNEL=="fw_log_wifi", MODE="0660", GROUP="wifi"
+KERNEL=="wmtWifi", MODE="0660"
+KERNEL=="fw_log_wifi", MODE="0660"
 KERNEL=="fm", MODE="0666", GROUP="system"
 
 # Modem / CCCI / Audio

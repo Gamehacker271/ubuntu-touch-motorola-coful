@@ -11,4 +11,4 @@ coful:
   OfonoPlugin: binder
   OfonoImplementsIms: true
   VibrateDurationExtraMs: 40
-  FilesystemEncryption: true
+  FilesystemEncryption: false

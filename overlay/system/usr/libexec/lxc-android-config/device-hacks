@@ -20,15 +20,29 @@ while [ "$i" -lt 150 ]; do
     i=$((i + 1))
 done
 
-# Wait up to 30s for /dev/wmtWifi and enable Wi-Fi STA mode
+# Wait up to 30s for MTK connsys driver and /dev/wmtWifi
 i=0
-while [ ! -e /dev/wmtWifi ] && [ "$i" -lt 150 ]; do
+while [ "$i" -lt 150 ]; do
+    connsys_ready="$(getprop vendor.connsys.driver.ready 2>/dev/null)"
+    if [ "$connsys_ready" = "yes" ] && [ -e /dev/wmtWifi ]; then
+        break
+    fi
     sleep 0.2
     i=$((i + 1))
 done
 
+# Enable Wi-Fi STA mode; retry until wlan0 exists (handles post-calibration WMT SW reset)
 if [ -e /dev/wmtWifi ]; then
-    echo S > /dev/wmtWifi 2>/dev/null || true
+    i=0
+    while [ ! -d /sys/class/net/wlan0 ] && [ "$i" -lt 20 ]; do
+        if [ $((i % 2)) -eq 0 ]; then
+            echo S > /dev/wmtWifi 2>/dev/null || true
+        else
+            echo 1 > /dev/wmtWifi 2>/dev/null || true
+        fi
+        sleep 2
+        i=$((i + 1))
+    done
     setprop wifi.interface wlan0 2>/dev/null || true
 fi
 

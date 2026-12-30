@@ -10,6 +10,15 @@ for candidate in /vendor/lib/modules /android/vendor/lib/modules; do
     fi
 done
 
+# Mask crashing / unnecessary stock debug & tuning modules before Android init starts
+for d in /vendor/lib/modules /android/vendor/lib/modules; do
+    for bad in trace_mmstat.ko fpsgo.ko met.ko; do
+        if [ -f "${d}/${bad}" ]; then
+            mount --bind /dev/null "${d}/${bad}" 2>/dev/null || true
+        fi
+    done
+done
+
 if [ -z "$MOD_DIR" ]; then
     echo "coful-load-vendor-modules: no vendor modules directory found"
     exit 0
@@ -33,7 +42,6 @@ bt_drv_connac1x.ko
 gps_drv.ko
 wmt_chrdev_wifi.ko
 wlan_drv_gen4m.ko
-fpsgo.ko
 "
 
 for mod in $MODULES; do
@@ -43,6 +51,7 @@ for mod in $MODULES; do
     if grep -q "^${mod_name} " /proc/modules 2>/dev/null; then
         continue
     fi
+    echo "coful-load-vendor-modules: loading $mod" > /dev/kmsg 2>/dev/null || true
     insmod "$mod_path" 2>/dev/null || insmod -f "$mod_path" 2>/dev/null || \
         echo "coful-load-vendor-modules: skipped or failed: $mod"
 done

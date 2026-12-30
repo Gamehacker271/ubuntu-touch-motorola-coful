@@ -44,6 +44,7 @@ jobs:
       - name: Build kernel, boot.img, and device tarball
         env:
           TARGET_PRODUCT: coful_g
+          LOCALVERSION: ""
         run: |
           ./build/build.sh
           rm -rf workdir
