@@ -42,6 +42,8 @@ jobs:
             build
 
       - name: Build kernel, boot.img, and device tarball
+        env:
+          TARGET_PRODUCT: coful_g
         run: |
           ./build/build.sh
 
