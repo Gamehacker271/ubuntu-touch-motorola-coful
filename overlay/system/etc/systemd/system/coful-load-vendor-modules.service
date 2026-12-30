@@ -1,0 +1,12 @@
+[Unit]
+Description=Load Moto G31 (coful) stock vendor kernel modules
+After=local-fs.target
+Before=lxc@android.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/coful-load-vendor-modules.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+coful:
+  Vendor: motorola
+  PrettyName: Motorola Moto G31
+  DeviceType: phone
+  GridUnit: 21
+  PrimaryOrientation: Portrait
+  SupportedOrientations:
+    - Portrait
+    - Landscape
+    - InvertedLandscape
+  OfonoPlugin: binder
+  OfonoImplementsIms: true
+  VibrateDurationExtraMs: 40
+  FilesystemEncryption: true

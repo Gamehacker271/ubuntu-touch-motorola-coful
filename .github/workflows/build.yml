@@ -1,0 +1,114 @@
+name: Build Ubuntu Touch 24.04-2.x (Halium 12) for Moto G31 (coful)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+
+jobs:
+  build:
+    name: Build UT 24.04-2.x (coful)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout adaptation repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl \
+            fakeroot flex git img2simg jq kmod libbpf-dev libelf-dev \
+            libssl-dev libtinfo5 lz4 pahole python-is-python3 python3 \
+            rsync sudo unzip wget xz-utils zstd
+
+      - name: Clone halium-generic-adaptation-build-tools
+        run: |
+          git clone --depth=1 -b main \
+            https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git \
+            build
+
+      - name: Build kernel, boot.img, recovery.img, and device tarball
+        run: |
+          ./build/build.sh
+
+      - name: Verify boot.img size (max 32 MiB)
+        run: |
+          BOOT_IMG="out/boot.img"
+          if [ ! -f "$BOOT_IMG" ]; then
+            echo "ERROR: $BOOT_IMG not found!"
+            exit 1
+          fi
+          BOOT_SIZE=$(stat -c%s "$BOOT_IMG")
+          echo "boot.img size: $BOOT_SIZE bytes (limit: 33554432 bytes)"
+          if [ "$BOOT_SIZE" -gt 33554432 ]; then
+            echo "ERROR: boot.img exceeds 32 MiB partition limit!"
+            exit 1
+          fi
+          ls -lh out/
+
+      - name: Build flashable Ubuntu Touch 24.04-2.x rootfs (ubuntu.img.zst)
+        run: |
+          df -h
+          ./build/prepare-fake-ota.sh out/device_coful.tar.xz ota
+          ./build/system-image-from-ota.sh ota/ubuntu_command out
+          zstd -19 -T0 out/rootfs.img -o out/ubuntu.img.zst
+          rm -f out/rootfs.img
+          ls -lh out/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-touch-24.04-coful-build-${{ github.run_number }}
+          path: |
+            out/boot.img
+            out/recovery.img
+            out/ubuntu.img.zst
+            out/device_coful.tar.xz
+          retention-days: 14
+
+      - name: Publish GitHub Release (prerelease)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ut-24.04-build-${{ github.run_number }}
+          name: Ubuntu Touch 24.04-2.x (Halium 12) Moto G31 (coful) #${{ github.run_number }}
+          prerelease: true
+          body: |
+            Automated **Ubuntu Touch 24.04-2.x (Noble / Halium 12)** build for **Motorola Moto G31 (`coful`)**.
+
+            > **Important:** Start from **Motorola stock Android 12 (`S3RWBS32.125-29-2-4-3`)** so `vendor`, `dtbo`, and dynamic partitions match VNDK 31 / Halium 12.
+
+            ### Artifacts
+            - `boot.img` — Halium 12 boot image (Linux 4.19 + AppArmor + Binder workarounds + prebuilt `dtb.img`)
+            - `recovery.img` — Unified UBports recovery image (xhdpi)
+            - `ubuntu.img.zst` — Compressed rootfs image (`zstd -d ubuntu.img.zst -o ubuntu.img`)
+            - `device_coful.tar.xz` — Device adaptation tarball
+
+            ### Quick Flash Instructions
+            ```bash
+            zstd -d ubuntu.img.zst -o ubuntu.img
+            fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+            fastboot flash boot boot.img
+            fastboot reboot fastboot
+            fastboot flash system ubuntu.img
+            fastboot reboot
+            ```
+            Once booted (or stuck during early bring-up), connect via USB SSH/telnet: `10.15.19.82`.
+          files: |
+            out/boot.img
+            out/recovery.img
+            out/ubuntu.img.zst
+            out/device_coful.tar.xz
