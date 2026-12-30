@@ -1,4 +1,5 @@
 # Ubuntu Touch 24.04-2.x (Halium 12) deviceinfo for Motorola Moto G31 (coful)
+# Kernel halium-12.0 includes ALSA 64-bit stop_threshold clamp (f03dee031) for Hostless_Speech in-call audio
 deviceinfo_name="Motorola Moto G31"
 deviceinfo_manufacturer="motorola"
 deviceinfo_codename="coful"
