@@ -42,4 +42,3 @@ deviceinfo_recovery_ramdisk_compression="xz"
 
 deviceinfo_rootfs_image_sector_size="4096"
 deviceinfo_system_partition_size="3800M"
-deviceinfo_use_overlaystore="true"

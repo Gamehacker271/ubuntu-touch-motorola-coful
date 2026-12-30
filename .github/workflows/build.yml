@@ -46,6 +46,17 @@ jobs:
           TARGET_PRODUCT: coful_g
         run: |
           ./build/build.sh
+          rm -rf workdir
+          ls -lh out/
+
+      - name: Build flashable Ubuntu Touch 24.04-2.x rootfs (ubuntu.img.zst)
+        run: |
+          df -h
+          ./build/prepare-fake-ota.sh out/device_coful.tar.xz ota
+          ./build/system-image-from-ota.sh ota/ubuntu_command out
+          zstd -19 -T0 out/rootfs.img -o out/ubuntu.img.zst
+          rm -f out/rootfs.img out/system.img
+          ls -lh out/
 
       - name: Verify boot.img size (max 32 MiB)
         run: |
@@ -60,15 +71,6 @@ jobs:
             echo "ERROR: boot.img exceeds 32 MiB partition limit!"
             exit 1
           fi
-          ls -lh out/
-
-      - name: Build flashable Ubuntu Touch 24.04-2.x rootfs (ubuntu.img.zst)
-        run: |
-          df -h
-          ./build/prepare-fake-ota.sh out/device_coful.tar.xz ota
-          ./build/system-image-from-ota.sh ota/ubuntu_command out
-          zstd -19 -T0 out/rootfs.img -o out/ubuntu.img.zst
-          rm -f out/rootfs.img
           ls -lh out/
 
       - name: Upload build artifacts
