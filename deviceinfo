@@ -34,10 +34,10 @@ deviceinfo_flash_offset_second="0x00e88000"
 deviceinfo_flash_offset_tags="0x0bc08000"
 deviceinfo_flash_offset_dtb="0x0bc08000"
 
-deviceinfo_has_recovery_partition="true"
-deviceinfo_recovery_partition_size="33554432"
+deviceinfo_has_recovery_partition="false"
 deviceinfo_use_unified_recovery="true"
 deviceinfo_unified_recovery_ui_density="xhdpi"
+deviceinfo_recovery_ramdisk_compression="xz"
 
 deviceinfo_rootfs_image_sector_size="4096"
 deviceinfo_system_partition_size="3800M"

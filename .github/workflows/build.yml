@@ -31,9 +31,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates cpio curl \
-            fakeroot flex git img2simg jq kmod libbpf-dev libelf-dev \
-            libssl-dev libtinfo5 lz4 pahole python-is-python3 python3 \
-            rsync sudo unzip wget xz-utils zstd
+            fakeroot flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi git img2simg \
+            jq kmod libbpf-dev libelf-dev libssl-dev libtinfo5 lz4 pahole \
+            python-is-python3 python3 rsync sudo unzip wget xz-utils zstd
 
       - name: Clone halium-generic-adaptation-build-tools
         run: |
@@ -41,7 +41,7 @@ jobs:
             https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git \
             build
 
-      - name: Build kernel, boot.img, recovery.img, and device tarball
+      - name: Build kernel, boot.img, and device tarball
         run: |
           ./build/build.sh
 
@@ -75,7 +75,6 @@ jobs:
           name: ubuntu-touch-24.04-coful-build-${{ github.run_number }}
           path: |
             out/boot.img
-            out/recovery.img
             out/ubuntu.img.zst
             out/device_coful.tar.xz
           retention-days: 14
@@ -92,8 +91,7 @@ jobs:
             > **Important:** Start from **Motorola stock Android 12 (`S3RWBS32.125-29-2-4-3`)** so `vendor`, `dtbo`, and dynamic partitions match VNDK 31 / Halium 12.
 
             ### Artifacts
-            - `boot.img` — Halium 12 boot image (Linux 4.19 + AppArmor + Binder workarounds + prebuilt `dtb.img`)
-            - `recovery.img` — Unified UBports recovery image (xhdpi)
+            - `boot.img` — Halium 12 boot image (Linux 4.19 + AppArmor + Binder workarounds + prebuilt `dtb.img` + embedded unified UBports recovery for A/B `recovery-as-boot`)
             - `ubuntu.img.zst` — Compressed rootfs image (`zstd -d ubuntu.img.zst -o ubuntu.img`)
             - `device_coful.tar.xz` — Device adaptation tarball
 
@@ -109,6 +107,5 @@ jobs:
             Once booted (or stuck during early bring-up), connect via USB SSH/telnet: `10.15.19.82`.
           files: |
             out/boot.img
-            out/recovery.img
             out/ubuntu.img.zst
             out/device_coful.tar.xz

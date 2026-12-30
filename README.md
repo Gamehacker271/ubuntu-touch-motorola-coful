@@ -14,8 +14,7 @@ Device adaptation repository for **Motorola Moto G31 (`coful`, MT6768 / Helio G8
 Push to `main` or trigger **Actions → Build Ubuntu Touch 24.04-2.x (Halium 12) for Moto G31 (coful) → Run workflow**.
 
 Outputs published as workflow artifacts and a GitHub prerelease:
-- `boot.img` (<= 32 MiB)
-- `recovery.img`
+- `boot.img` (<= 32 MiB, includes embedded unified UBports recovery for A/B `recovery-as-boot`)
 - `ubuntu.img.zst`
 - `device_coful.tar.xz`
 
