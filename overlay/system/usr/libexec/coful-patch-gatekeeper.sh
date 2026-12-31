@@ -1,35 +1,38 @@
 #!/bin/sh
-# Runtime patch for Trustonic libMcGatekeeper.so on Motorola Moto G31 (coful).
+# Early boot patch for Trustonic libMcGatekeeper.so on Motorola Moto G31 (coful).
+#
+# Runs from coful-load-vendor-modules.sh AFTER mount-android-partitions.service
+# mounts /android/vendor and BEFORE lxc-android-config.service starts Android LXC.
+# Because /android/vendor is rbind-mounted into the Android container, the
+# patched library is active on vendor.gatekeeper-1-0's very first start, even
+# immediately after a clean fastboot -w format.
 #
 # In TeeSession::Enroll(), Trustonic checks that both pointer and length are
 # zero when currentPasswordHandle / currentPassword are empty. HIDL / libgbinder
 # sends a non-NULL pointer with length 0, causing ERROR_GENERAL_FAILURE (-1)
 # and breaking fingerprint enrollment under biometryd.
-#
-# This script patches only those two ARM64 cset instructions to mov w8/w9, #1
-# in a temporary copy under /data/local/tmp and bind-mounts it inside the
-# Android LXC container before restarting vendor.gatekeeper-1-0.
 
-if ! lxc-info -n android -s 2>/dev/null | grep -q RUNNING; then
+TARGET="$(readlink -f /android/vendor/lib64/hw/gatekeeper.trustonic.so 2>/dev/null || true)"
+if [ -z "$TARGET" ] || [ ! -f "$TARGET" ]; then
+    TARGET="/android/vendor/lib64/hw/libMcGatekeeper.so"
+fi
+
+if [ ! -f "$TARGET" ]; then
     exit 0
 fi
 
-if lxc-attach -n android -- grep -q McGatekeeper /proc/mounts 2>/dev/null; then
+if mountpoint -q "$TARGET" 2>/dev/null; then
     exit 0
 fi
 
-REAL_PATH="$(lxc-attach -n android -- readlink -f /vendor/lib64/hw/gatekeeper.trustonic.so 2>/dev/null || true)"
-if [ -z "$REAL_PATH" ]; then
-    REAL_PATH="/vendor/lib64/hw/libMcGatekeeper.so"
+# /run is mounted noexec on Ubuntu Touch; use /userdata or fallback /tmp.
+if [ -d /userdata ] && [ -w /userdata ]; then
+    DST="/userdata/.coful-libMcGatekeeper.so"
+else
+    DST="/tmp/.coful-libMcGatekeeper.so"
 fi
 
-SRC="/var/lib/lxc/android/rootfs${REAL_PATH}"
-DST="/var/lib/lxc/android/rootfs/data/local/tmp/libMcGatekeeper.so"
-if [ ! -f "$SRC" ] || [ ! -d "$(dirname "$DST")" ]; then
-    exit 0
-fi
-
-if ! python3 - "$SRC" "$DST" <<'PY'
+if ! python3 - "$TARGET" "$DST" <<'PY'
 import os
 import struct
 import sys
@@ -75,11 +78,7 @@ then
     exit 0
 fi
 
-lxc-attach -n android -- sh -c "
-    mount --bind /data/local/tmp/libMcGatekeeper.so '$REAL_PATH' || exit 0
-    stop vendor.gatekeeper-1-0 2>/dev/null || true
-    sleep 0.5
-    start vendor.gatekeeper-1-0 2>/dev/null || true
-" 2>/dev/null || true
+mount --bind "$DST" "$TARGET" 2>/dev/null || exit 0
+mount -o remount,bind,ro "$TARGET" 2>/dev/null || true
 
 exit 0

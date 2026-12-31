@@ -122,12 +122,15 @@ jobs:
             - `device_coful.tar.xz` — Device adaptation tarball
 
             ### Quick Flash Instructions
+            > Flash `system_a` in `fastbootd` **first** (while stock Android 12 `boot` provides `fastbootd`), then flash Halium `boot_a` last.
             ```bash
             zstd -d ubuntu.img.zst -o ubuntu.img
-            fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
-            fastboot flash boot_a boot.img
             fastboot reboot fastboot
             fastboot flash system_a ubuntu.img
+            fastboot reboot bootloader
+            fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+            fastboot flash boot_a boot.img
+            fastboot -w
             fastboot reboot
             ```
           files: |

@@ -19,6 +19,11 @@ for d in /vendor/lib/modules /android/vendor/lib/modules; do
     done
 done
 
+# Patch Trustonic libMcGatekeeper.so before Android LXC starts
+if [ -x /usr/libexec/coful-patch-gatekeeper.sh ]; then
+    /usr/libexec/coful-patch-gatekeeper.sh || true
+fi
+
 if [ -z "$MOD_DIR" ]; then
     echo "coful-load-vendor-modules: no vendor modules directory found"
     exit 0

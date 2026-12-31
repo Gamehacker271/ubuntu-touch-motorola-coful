@@ -38,17 +38,18 @@ Outputs published as workflow artifacts and an official GitHub Release:
    ```bash
    zstd -d ubuntu.img.zst -o ubuntu.img
    ```
-2. Flash patched/disabled `vbmeta` and Halium `boot.img` from bootloader fastboot (flash `boot_a` only if keeping TWRP in slot B):
-   ```bash
-   fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
-   fastboot flash boot_a boot.img
-   ```
-3. Reboot to `fastbootd` and flash the Ubuntu Touch system image:
+2. From **stock Android 12**, reboot to `fastbootd` FIRST (while stock `boot` still provides `fastbootd`) and flash `system_a`:
    ```bash
    fastboot reboot fastboot
    fastboot flash system_a ubuntu.img
    ```
-4. Wipe userdata if switching from Android (or first boot):
+3. Reboot to bootloader fastboot, flash `vbmeta` (if needed) and Halium `boot.img` to `boot_a` only (keeps TWRP intact if installed in `boot_b`):
+   ```bash
+   fastboot reboot bootloader
+   fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+   fastboot flash boot_a boot.img
+   ```
+4. Wipe userdata if switching from Android (or for a clean install):
    ```bash
    fastboot -w
    fastboot reboot
