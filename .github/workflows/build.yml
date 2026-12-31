@@ -41,6 +41,14 @@ jobs:
             https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git \
             build
 
+      - name: Overlay UBports libgbinder libbiometry2 (Halium 12 fingerprint fix)
+        run: |
+          curl -fL -o /tmp/libbiometry2.deb \
+            "http://repo.ubports.com/pool/main/b/biometryd/libbiometry2_0.4.0+0~20260926150018.3+ubports24.04.2~1.gbpb6cff1_arm64.deb"
+          dpkg-deb -x /tmp/libbiometry2.deb overlay/system
+          rm -f /tmp/libbiometry2.deb
+          ls -la overlay/system/usr/lib/aarch64-linux-gnu/libbiometry*
+
       - name: Build kernel, boot.img, and device tarball
         env:
           TARGET_PRODUCT: coful_g
@@ -84,19 +92,32 @@ jobs:
             out/device_coful.tar.xz
           retention-days: 14
 
-      - name: Publish GitHub Release (prerelease)
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ut-24.04-build-${{ github.run_number }}
-          name: Ubuntu Touch 24.04-2.x (Halium 12) Moto G31 (coful) #${{ github.run_number }}
-          prerelease: true
+          name: Ubuntu Touch 24.04-2.x (Halium 12) — Motorola Moto G31 (coful) — Build #${{ github.run_number }}
+          prerelease: false
           body: |
-            Automated **Ubuntu Touch 24.04-2.x (Noble / Halium 12)** build for **Motorola Moto G31 (`coful`)**.
+            Official **Ubuntu Touch 24.04-2.x (Noble / Halium 12)** release build for **Motorola Moto G31 (`coful`)**.
 
             > **Important:** Start from **Motorola stock Android 12 (`S3RWBS32.125-29-2-4-3`)** so `vendor`, `dtbo`, and dynamic partitions match VNDK 31 / Halium 12.
+            > If you keep TWRP in slot B, flash only `boot_a` (never overwrite `boot_b` or pass `--slot=all`).
+
+            ### Verified Working Hardware
+            - Display (`1080x2400`) & GPU (`Mali-G52 MC2`, OpenGL ES 3.2)
+            - Touchscreen, Brightness & Vibration
+            - Battery & Charging
+            - Wi-Fi 2.4 GHz & 5 GHz (automatic on boot)
+            - Bluetooth 5.2 (A2DP / AVRCP / HFP)
+            - Cellular 4G LTE & 2-Way VoLTE Calls (ALSA 64-bit hostless fix)
+            - Fingerprint Sensor (`chipone`, `libgbinder` `libbiometry2` + Trustonic Gatekeeper fix)
+            - Audio Multimedia (PulseAudio + `droid_card.primary`)
+            - Camera & Sensors
+            - Waydroid (Android container support)
 
             ### Artifacts
-            - `boot.img` — Halium 12 boot image (Linux 4.19 + AppArmor + Binder workarounds + prebuilt `dtb.img` + embedded unified UBports recovery for A/B `recovery-as-boot`)
+            - `boot.img` — Halium 12 boot image (Linux 4.19.191 + AppArmor + Binder + ALSA 64-bit VoLTE + BT/VHCI/UHID + TMPFS POSIX ACL + `dtb.img` + embedded unified UBports recovery)
             - `ubuntu.img.zst` — Compressed rootfs image (`zstd -d ubuntu.img.zst -o ubuntu.img`)
             - `device_coful.tar.xz` — Device adaptation tarball
 
@@ -104,12 +125,11 @@ jobs:
             ```bash
             zstd -d ubuntu.img.zst -o ubuntu.img
             fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
-            fastboot flash boot boot.img
+            fastboot flash boot_a boot.img
             fastboot reboot fastboot
-            fastboot flash system ubuntu.img
+            fastboot flash system_a ubuntu.img
             fastboot reboot
             ```
-            Once booted (or stuck during early bring-up), connect via USB SSH/telnet: `10.15.19.82`.
           files: |
             out/boot.img
             out/ubuntu.img.zst

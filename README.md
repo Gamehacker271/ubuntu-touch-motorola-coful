@@ -8,12 +8,24 @@ Device adaptation repository for **Motorola Moto G31 (`coful`, MT6768 / Helio G8
   - BakaSU disabled
   - AppArmor backports (`v2.x net`, `af_unix`, `sk_peer_label` UAF fix, `query_label` 3.0rc)
   - Binder `hwbinder` async oneway workaround for `libgbinder` / `oFono`
+  - 64-bit ALSA `stop_threshold` clamp for MTK hostless VoLTE in-call audio
+  - `CONFIG_BT` / `CONFIG_BT_HCIVHCI` / `CONFIG_UHID` / `CONFIG_TMPFS_POSIX_ACL`
 - **Build tools:** `ubports/porting/community-ports/halium-generic-adaptation-build-tools` (`main`)
+
+## Hardware Status
+- ✅ **Display & GPU:** `1080x2400`, `Mali-G52 MC2` (OpenGL ES 3.2)
+- ✅ **Touch, Brightness, Vibration, Battery & Charging**
+- ✅ **Wi-Fi 2.4 GHz & 5 GHz:** automatic on boot (modules loaded after `vendor.connsys.driver.ready=yes`)
+- ✅ **Bluetooth 5.2:** A2DP, AVRCP & HFP (`droid-get-bt-address.sh` + `BLUEBINDER_LOCAL_EXT_FEATURES_PAGE_2_MASK=0x0400000000000000`)
+- ✅ **Cellular 4G LTE & 2-Way VoLTE Calls:** verified with Bait Mexico (Altán Redes)
+- ✅ **Fingerprint Sensor:** `chipone` (`libgbinder` `libbiometry2` overlay + runtime Trustonic `libMcGatekeeper.so` patcher)
+- ✅ **Audio Multimedia, Camera & Sensors**
+- ✅ **Waydroid:** Android container support
 
 ## Build (GitHub Actions)
 Push to `main` or trigger **Actions → Build Ubuntu Touch 24.04-2.x (Halium 12) for Moto G31 (coful) → Run workflow**.
 
-Outputs published as workflow artifacts and a GitHub prerelease:
+Outputs published as workflow artifacts and an official GitHub Release:
 - `boot.img` (<= 32 MiB, includes embedded unified UBports recovery for A/B `recovery-as-boot`)
 - `ubuntu.img.zst`
 - `device_coful.tar.xz`
@@ -26,15 +38,15 @@ Outputs published as workflow artifacts and a GitHub prerelease:
    ```bash
    zstd -d ubuntu.img.zst -o ubuntu.img
    ```
-2. Flash patched/disabled `vbmeta` and Halium `boot.img` from bootloader fastboot:
+2. Flash patched/disabled `vbmeta` and Halium `boot.img` from bootloader fastboot (flash `boot_a` only if keeping TWRP in slot B):
    ```bash
    fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
-   fastboot flash boot boot.img
+   fastboot flash boot_a boot.img
    ```
 3. Reboot to `fastbootd` and flash the Ubuntu Touch system image:
    ```bash
    fastboot reboot fastboot
-   fastboot flash system ubuntu.img
+   fastboot flash system_a ubuntu.img
    ```
 4. Wipe userdata if switching from Android (or first boot):
    ```bash

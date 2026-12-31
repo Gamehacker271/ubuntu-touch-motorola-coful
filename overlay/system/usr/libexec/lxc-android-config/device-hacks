@@ -76,4 +76,9 @@ fi
 
 # Disable Wi-Fi power save to avoid idle TCP/SSH stalls
 iw dev wlan0 set power_save off 2>/dev/null || true
+
+# Patch Trustonic libMcGatekeeper.so empty-vector check for libgbinder biometryd
+if [ -x /usr/libexec/coful-patch-gatekeeper.sh ]; then
+    /usr/libexec/coful-patch-gatekeeper.sh || true
+fi
 exit 0
