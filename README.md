@@ -26,7 +26,7 @@ Device adaptation repository for **Motorola Moto G31 (`coful`, MT6768 / Helio G8
 Push to `main` or trigger **Actions → Build Ubuntu Touch 24.04-2.x (Halium 12) for Moto G31 (coful) → Run workflow**.
 
 Outputs published as workflow artifacts and an official GitHub Release:
-- `boot.img` (<= 32 MiB, includes embedded unified UBports recovery for A/B `recovery-as-boot`)
+- `boot.img` (<= 32 MiB — **does not include recovery or `fastbootd`**)
 - `ubuntu.img.zst`
 - `device_coful.tar.xz`
 
@@ -54,6 +54,18 @@ Outputs published as workflow artifacts and an official GitHub Release:
    fastboot -w
    fastboot reboot
    ```
+
+## Returning to Android / Flashing AOSP ROMs
+> **Important:** The Ubuntu Touch Halium `boot.img` does **not** include a working **recovery** or **`fastbootd`**.
+
+To flash any AOSP custom ROM (or return to Android) from Ubuntu Touch:
+1. Boot into bootloader **`fastboot`**.
+2. Flash **TWRP** from [`Gamehacker271/android_device_motorola_coful-twrp`](https://github.com/Gamehacker271/android_device_motorola_coful-twrp/releases):
+   ```bash
+   fastboot flash boot twrp-coful-boot.img
+   ```
+3. Reboot into **TWRP** recovery.
+4. Flash your desired AOSP ROM zip via **`adb sideload`** (and format data in TWRP if switching from Ubuntu Touch).
 
 ## Early Bring-Up Debugging
 The CI workflow uses `prepare-fake-ota.sh`, which enables USB networking, SSH, and insecure `adbd` by default:
